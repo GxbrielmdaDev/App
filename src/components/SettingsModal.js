@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
-import { useTheme } from '../contexts/ThemeContext';
+import { View } from 'react-native';
 import {
   DEFAULT_API_URL,
   DEFAULT_REPORT_URL,
@@ -17,7 +16,6 @@ import {
 } from './FormComponents';
 
 export default function SettingsModal({ isOpen, onClose, onSaved }) {
-  const { colors } = useTheme();
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
   const [reportUrl, setReportUrl] = useState(DEFAULT_REPORT_URL);
   const [saving, setSaving] = useState(false);

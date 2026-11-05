@@ -304,9 +304,12 @@ modal, com padrão em `http://localhost:5000`.
   (`useSafeAreaInsets`) e evitando sobreposição com notch e barra de gestos.
 - **Formulários em modais estilo bottom sheet** (altura máx. de 90% e padding inferior
   pela safe area), padrão mais adequado a telas pequenas do que páginas dedicadas.
-- **Teclado tratado por plataforma:** `KeyboardAvoidingView` apenas no iOS (no Android o
-  sistema usa `SOFT_INPUT_ADJUST_RESIZE`) e `keyboardShouldPersistTaps="handled"` para
-  o primeiro toque funcionar com o teclado aberto.
+- **Teclado tratado nas duas plataformas:** `KeyboardAvoidingView` com `behavior="padding"`
+  nos modais (o Expo usa edge-to-edge no Android, então a janela não redimensiona
+  automaticamente) e `keyboardShouldPersistTaps="handled"` para o primeiro toque
+  funcionar com o teclado aberto.
+- **Campo focado sempre visível:** ao focar um campo, o modal rola automaticamente até
+  ele, mantendo o input acima do teclado mesmo em formulários longos.
 - **Campos adequados ao conteúdo:** `keyboardType` (numérico, e-mail, URL), `autoCapitalize`
   desligado em endereços/buscas e máscaras de CPF/CNPJ com limite de dígitos.
 - **Alvos de toque confortáveis:** botões de ícone com 40×40 e `hitSlop` nos elementos pequenos.

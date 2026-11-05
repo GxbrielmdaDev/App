@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
+import { useModalKeyboard } from './FormComponents';
 import { formatCNPJ, formatCPF, onlyDigits } from '../utils/format';
 
 export default function CPFCNPJInput({ value, onChange, disabled = false }) {
   const { colors } = useTheme();
+  const scrollToFocusedInput = useModalKeyboard();
   const [documentType, setDocumentType] = useState(() =>
     onlyDigits(value).length === 14 ? 'cnpj' : 'cpf'
   );
@@ -70,6 +72,7 @@ export default function CPFCNPJInput({ value, onChange, disabled = false }) {
       <TextInput
         value={value}
         onChangeText={handleInputChange}
+        onFocus={() => scrollToFocusedInput?.()}
         placeholder={placeholder}
         editable={!disabled}
         keyboardType="numeric"

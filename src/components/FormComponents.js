@@ -1,8 +1,8 @@
+import { createContext, useCallback, useContext, useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +13,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../contexts/ThemeContext';
+
+const ModalKeyboardContext = createContext(null);
+
+export const useModalKeyboard = () => useContext(ModalKeyboardContext);
 
 export function Panel({ title, subtitle, children, style, contentStyle }) {
   const { colors } = useTheme();
@@ -77,12 +81,20 @@ export function FormField({ label, children, style, required = false }) {
   );
 }
 
-export function AppTextInput({ style, multiline, ...props }) {
+export function AppTextInput({ style, multiline, onFocus, ...props }) {
   const { colors } = useTheme();
+  const scrollToFocusedInput = useModalKeyboard();
+
+  const handleFocus = (event) => {
+    onFocus?.(event);
+    scrollToFocusedInput?.();
+  };
+
   return (
     <TextInput
       placeholderTextColor={colors.textTertiary}
       multiline={multiline}
+      onFocus={handleFocus}
       style={[
         {
           backgroundColor: colors.surface,
@@ -241,6 +253,58 @@ export function EmptyState({ message, icon = 'file-tray-outline' }) {
 export function AppModal({ visible, onClose, title, subtitle, children, footer, scrollable = true }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef(null);
+  const scrollOffset = useRef(0);
+  const scrollTimeout = useRef(null);
+
+  const scrollToFocusedInput = useCallback(() => {
+    const focusedInput = TextInput.State?.currentlyFocusedInput?.();
+    const scrollView = scrollRef.current;
+    const nativeScrollView = scrollView?.getNativeScrollRef?.() || scrollView;
+    if (!focusedInput?.measureInWindow || !nativeScrollView?.measureInWindow) return;
+
+    try {
+      focusedInput.measureInWindow((inputX, inputY, inputWidth, inputHeight) => {
+        nativeScrollView.measureInWindow((scrollX, scrollY, scrollWidth, scrollHeight) => {
+          const margin = 16;
+          const inputTop = inputY - scrollY;
+          const inputBottom = inputTop + inputHeight;
+          const viewportBottom = scrollHeight - margin;
+
+          let delta = 0;
+          if (inputBottom > viewportBottom) {
+            delta = inputBottom - viewportBottom;
+          } else if (inputTop < margin) {
+            delta = inputTop - margin;
+          }
+
+          if (delta !== 0 && scrollView?.scrollTo) {
+            scrollView.scrollTo({
+              y: Math.max(0, scrollOffset.current + delta),
+              animated: true,
+            });
+          }
+        });
+      });
+    } catch {
+    }
+  }, []);
+
+  const handleInputFocus = useCallback(() => {
+    if (scrollTimeout.current) {
+      clearTimeout(scrollTimeout.current);
+    }
+    scrollTimeout.current = setTimeout(scrollToFocusedInput, 300);
+  }, [scrollToFocusedInput]);
+
+  useEffect(
+    () => () => {
+      if (scrollTimeout.current) {
+        clearTimeout(scrollTimeout.current);
+      }
+    },
+    []
+  );
 
   return (
     <Modal
@@ -250,10 +314,7 @@ export function AppModal({ visible, onClose, title, subtitle, children, footer, 
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0, 0, 0, 0.62)' }]} onPress={onClose} />
           <View
@@ -282,15 +343,25 @@ export function AppModal({ visible, onClose, title, subtitle, children, footer, 
             </View>
 
             {scrollable ? (
-              <ScrollView
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-                style={{ flexGrow: 0, flexShrink: 1 }}
-              >
-                {children}
-              </ScrollView>
+              <ModalKeyboardContext.Provider value={handleInputFocus}>
+                <ScrollView
+                  ref={scrollRef}
+                  onScroll={(event) => {
+                    scrollOffset.current = event.nativeEvent.contentOffset.y;
+                  }}
+                  scrollEventThrottle={16}
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  showsVerticalScrollIndicator={false}
+                  style={{ flexGrow: 0, flexShrink: 1 }}
+                >
+                  {children}
+                </ScrollView>
+              </ModalKeyboardContext.Provider>
             ) : (
-              <View style={{ flexShrink: 1 }}>{children}</View>
+              <ModalKeyboardContext.Provider value={null}>
+                <View style={{ flexShrink: 1 }}>{children}</View>
+              </ModalKeyboardContext.Provider>
             )}
 
             {footer ? <View style={{ marginTop: 14 }}>{footer}</View> : null}
