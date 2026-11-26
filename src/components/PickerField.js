@@ -26,11 +26,16 @@ export default function PickerField({
   const closeModal = () => setIsOpen(false);
 
   const filteredOptions = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const normalize = (text) =>
+      String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    const term = normalize(search.trim());
     if (!term) return options;
     return options.filter((item) => {
-      const label = getLabel(item).toLowerCase();
-      const description = getDescription ? String(getDescription(item) || '').toLowerCase() : '';
+      const label = normalize(getLabel(item));
+      const description = normalize(getDescription ? getDescription(item) : '');
       return label.includes(term) || description.includes(term);
     });
   }, [search, options, getLabel, getDescription]);

@@ -19,8 +19,10 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '../components/FormComponents';
+import PickerField from '../components/PickerField';
 import { useTheme } from '../contexts/ThemeContext';
 import { createClient, deleteClient, listClients, updateClient } from '../services/api';
+import { BRAZILIAN_STATES, findBrazilianState } from '../utils/brazilStates';
 
 const emptyForm = {
   nome: '',
@@ -28,6 +30,9 @@ const emptyForm = {
   cidade: '',
   estado: '',
 };
+
+const getStateLabel = (state) => `${state.nome} (${state.id})`;
+const getStateDescription = (state) => state.regiao;
 
 export default function Clients() {
   const { colors } = useTheme();
@@ -76,6 +81,11 @@ export default function Clients() {
         String(client.cpf_cnpj || '').toLowerCase().includes(term)
     );
   }, [clients, search]);
+
+  const selectedState = useMemo(
+    () => findBrazilianState(formValues.estado),
+    [formValues.estado]
+  );
 
   const openCreate = () => {
     setEditingId(null);
@@ -285,12 +295,17 @@ export default function Clients() {
         </FormField>
 
         <FormField label="Estado" required>
-          <AppTextInput
-            value={formValues.estado}
-            onChangeText={(text) => setFormValues({ ...formValues, estado: text })}
-            placeholder="Ex.: SP"
-            autoCapitalize="characters"
-            maxLength={2}
+          <PickerField
+            value={selectedState}
+            placeholder="Selecione o estado"
+            title="Selecionar estado"
+            options={BRAZILIAN_STATES}
+            onSelect={(state) =>
+              setFormValues((current) => ({ ...current, estado: state?.id || '' }))
+            }
+            getLabel={getStateLabel}
+            getDescription={getStateDescription}
+            emptyMessage="Nenhum estado encontrado."
           />
         </FormField>
 
