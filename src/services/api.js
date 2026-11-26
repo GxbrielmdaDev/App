@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
 export const DEFAULT_API_URL = 'https://atlas-control-xzn0.onrender.com'; // backend hospedado no Render (utilizado para o desenvolvimento)
-export const DEFAULT_REPORT_URL = 'http://suaapiaqui.com';
+export const DEFAULT_REPORT_URL = 'https://relatorio-service.onrender.com'; // serviço C# hoespdado no Render usando Docker (Utilizado para o desenvolvimento)
 
 const API_URL_KEY = 'atlas-control:api-url';
 const REPORT_URL_KEY = 'atlas-control:report-url';
